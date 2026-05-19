@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+   <html lang="en">
+   <head>
+       <meta charset="UTF-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1.0">
+       <title>Free WA Automation Panel</title>
+       <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+   </head>
+   <body class="bg-light py-5">
+       <div class="container bg-white p-4 rounded shadow-sm" style="max-width: 900px;">
+           <h2 class="mb-4 text-center text-primary">Free WhatsApp Automation Dashboard</h2>
+           <p class="text-muted text-center">Paste comma-separated data below. Format: <strong>Name, School, Phone, Status</strong> (One per line)</p>
+           
+           <div class="mb-3">
+               <textarea id="csvInput" class="form-control" rows="6" placeholder="Rahul, ABC High School, 9876543210, submitted&#10;Priya, XYZ Academy, 9876543211, pending"></textarea>
+           </div>
+           <button onclick="processData()" class="btn btn-dark w-100 mb-4">Generate Personalized WhatsApp Dispatch</button>
+
+           <div class="table-responsive">
+               <table class="table table-striped align-middle" id="resultTable" style="display:none;">
+                   <thead>
+                       <tr>
+                           <th>Name</th>
+                           <th>School</th>
+                           <th>Status</th>
+                           <th>Action</th>
+                       </tr>
+                   </thead>
+                   <tbody id="tableBody"></tbody>
+               </table>
+           </div>
+       </div>
+
+       <script>
+           async function processData() {
+               const text = document.getElementById('csvInput').value;
+               const lines = text.split('\n');
+               const students = [];
+
+               lines.forEach(line => {
+                   if(line.trim() === "") return;
+                   const parts = line.split(',');
+                   if(parts.length >= 4) {
+                       students.push({
+                           name: parts[0].trim(),
+                           school: parts[1].trim(),
+                           phone: parts[2].trim(),
+                           status: parts[3].trim()
+                       });
+                   }
+               });
+
+               const response = await fetch('/api', {
+                   method: 'POST',
+                   headers: { 'Content-Type': 'application/json' },
+                   body: JSON.stringify({ students: students })
+               });
+               const result = await response.json();
+               
+               const tbody = document.getElementById('tableBody');
+               tbody.innerHTML = "";
+               
+               result.students.forEach(s => {
+                   const row = `<tr>
+                       <td><strong>${s.name}</strong></td>
+                       <td>${s.school}</td>
+                       <td><span class="badge ${s.btn_class === 'btn-success' ? 'bg-success' : 'bg-warning text-dark'}">${s.status}</span></td>
+                       <td><a href="${s.link}" target="_blank" class="btn btn-sm ${s.btn_class}">Send Message</a></td>
+                   </tr>`;
+                   tbody.innerHTML += row;
+               });
+               document.getElementById('resultTable').style.display = 'table';
+           }
+       </script>
+   </body>
+   </html>
